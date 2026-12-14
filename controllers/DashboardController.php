@@ -221,6 +221,12 @@ sortPeriodsChronologically($periods);
 // Exclude archived clients from dashboard
 $periods = array_values(array_filter($periods, fn($p) => !(int)($p['client_is_archived'] ?? 0)));
 
+// Filter by client_id if provided (from dropdown search)
+$selectedClientId = isset($_GET['client_id']) ? (int) $_GET['client_id'] : 0;
+if ($selectedClientId > 0) {
+    $periods = array_values(array_filter($periods, fn($p) => (int) $p['client_id'] === $selectedClientId));
+}
+
 // Filter periods if user is a client
 if (currentRole() === 'client') {
     $clientIds = !empty($_SESSION['client_ids'])
@@ -233,7 +239,7 @@ if (currentRole() === 'client') {
     }
 }
 
-// Filter periods for processor roles — only show clients assigned to them
+// Processors see all active clients (universal role, not per-client assignment)
 if (in_array(currentRole(), ['processor0', 'processor1'])) {
     $assignedClientIds = Client::getClientIdsForUser((int) $_SESSION['user_id']);
     $periods = array_values(array_filter($periods, fn($p) => in_array((int) $p['client_id'], $assignedClientIds, true)));
@@ -305,33 +311,42 @@ if (($action ?? '') === 'dashboard_export') {
     exportDashboardXlsx($allDashboardData);
 }
 
-// Paginate by client — 10 clients per page.
-$perPage = 10;
-$page    = max(1, (int)($_GET['page'] ?? 1));
+// If a specific client is selected, show all their periods without pagination
+if ($selectedClientId > 0) {
+    $dashboardData = $allDashboardData;
+    $totalClients = 1;
+    $totalPages = 1;
+    $page = 1;
+    $perPage = 1;
+} else {
+    // Paginate by client — 10 clients per page.
+    $perPage = 10;
+    $page    = max(1, (int)($_GET['page'] ?? 1));
 
-// Extract unique client IDs in display order.
-$orderedClientIds = [];
-$seenClientIds    = [];
-foreach ($allDashboardData as $data) {
-    $cid = (int)$data['period']['client_id'];
-    if (!isset($seenClientIds[$cid])) {
-        $seenClientIds[$cid] = true;
-        $orderedClientIds[]  = $cid;
+    // Extract unique client IDs in display order.
+    $orderedClientIds = [];
+    $seenClientIds    = [];
+    foreach ($allDashboardData as $data) {
+        $cid = (int)$data['period']['client_id'];
+        if (!isset($seenClientIds[$cid])) {
+            $seenClientIds[$cid] = true;
+            $orderedClientIds[]  = $cid;
+        }
     }
+
+    $totalClients = count($orderedClientIds);
+    $totalPages   = max(1, (int)ceil($totalClients / $perPage));
+    $page         = min($page, $totalPages);
+
+    $pageClientSet = array_flip(array_slice($orderedClientIds, ($page - 1) * $perPage, $perPage));
+    $dashboardData = array_values(array_filter($allDashboardData, fn($d) => isset($pageClientSet[(int)$d['period']['client_id']])));
 }
-
-$totalClients = count($orderedClientIds);
-$totalPages   = max(1, (int)ceil($totalClients / $perPage));
-$page         = min($page, $totalPages);
-
-$pageClientSet = array_flip(array_slice($orderedClientIds, ($page - 1) * $perPage, $perPage));
-$dashboardData = array_values(array_filter($allDashboardData, fn($d) => isset($pageClientSet[(int)$d['period']['client_id']])));
 
 // --- Reminder data (admin or users with reminder permission) ---
 // Last reminder sent date for every client (across all pages).
 $lastReminderByClientId = [];
 if (hasRole(['admin']) || hasReminderPermission()) {
-    $lastReminderByClientId = LogModel::lastReminderByClients($orderedClientIds);
+    $lastReminderByClientId = LogModel::lastReminderByClients($orderedClientIds ?? []);
 
     // Build list of unique email targets that have pending reminders, across ALL periods/pages.
     $reminderTargets    = [];  // [['name'=>..., 'email'=>...], ...]
@@ -353,5 +368,8 @@ if (hasRole(['admin']) || hasReminderPermission()) {
         ];
     }
 }
+
+// Get all active clients for the dropdown (accessible users)
+$allActiveClients = Client::allActive();
 
 include BASE_PATH . '/views/dashboard.php';

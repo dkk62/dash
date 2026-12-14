@@ -133,14 +133,6 @@ function buildProcessor1Pending(array $clientPeriods, array $bulkS1, array $bulk
     return ['stage2' => $stage2Pending, 'stage4' => $stage4Pending];
 }
 
-/**
- * Filter periods to only those belonging to given client IDs.
- */
-function filterPeriodsByClients(array $periods, array $clientIds): array {
-    $set = array_flip($clientIds);
-    return array_values(array_filter($periods, fn($p) => isset($set[(int) $p['client_id']])));
-}
-
 // Build data based on role
 if ($role === 'admin') {
     // Admin: build per-user pending data for all processors
@@ -182,15 +174,25 @@ if ($role === 'admin') {
         ];
     }
 } elseif ($role === 'processor0') {
-    $assignedClientIds = Client::getClientIdsForUser((int) $_SESSION['user_id']);
-    $myPeriods = filterPeriodsByClients($periods, $assignedClientIds);
+    // Processor 0: see ALL clients (not just assigned)
+    $allClientIds = Client::getClientIdsForUser((int) $_SESSION['user_id']);
+    $myPeriods = filterPeriodsByClients($periods, $allClientIds);
     $myClientPeriods = groupPeriodsByClient($myPeriods);
     $p0Data = buildProcessor0Pending($myClientPeriods, $bulkS1, $bulkStages);
 } elseif ($role === 'processor1') {
-    $assignedClientIds = Client::getClientIdsForUser((int) $_SESSION['user_id']);
-    $myPeriods = filterPeriodsByClients($periods, $assignedClientIds);
+    // Processor 1: see ALL clients (not just assigned)
+    $allClientIds = Client::getClientIdsForUser((int) $_SESSION['user_id']);
+    $myPeriods = filterPeriodsByClients($periods, $allClientIds);
     $myClientPeriods = groupPeriodsByClient($myPeriods);
     $p1Data = buildProcessor1Pending($myClientPeriods, $bulkS1, $bulkStages);
+}
+
+/**
+ * Filter periods to only those belonging to given client IDs.
+ */
+function filterPeriodsByClients(array $periods, array $clientIds): array {
+    $set = array_flip($clientIds);
+    return array_values(array_filter($periods, fn($p) => isset($set[(int) $p['client_id']])));
 }
 
 include BASE_PATH . '/views/pending.php';

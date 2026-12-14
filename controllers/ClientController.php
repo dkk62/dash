@@ -10,8 +10,6 @@ if ($action === 'client_save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone        = trim($_POST['phone'] ?? '');
     $cycleType    = $_POST['cycle_type'] ?? 'monthly';
     $password     = trim($_POST['password'] ?? '');
-    $processor0Id = !empty($_POST['processor0_id']) ? (int) $_POST['processor0_id'] : null;
-    $processor1Id = !empty($_POST['processor1_id']) ? (int) $_POST['processor1_id'] : null;
 
     if ($name === '' || $email === '') {
         setFlash('danger', 'Name and email are required.');
@@ -30,7 +28,7 @@ if ($action === 'client_save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($id > 0) {
             // Update existing - password is optional
-            Client::update($id, $name, $email, $phone, $cycleType, $password ?: null, $processor0Id, $processor1Id);
+            Client::update($id, $name, $email, $phone, $cycleType, $password ?: null);
             setFlash('success', 'Client updated.');
         } else {
             // Check if this email already has existing client records
@@ -38,7 +36,7 @@ if ($action === 'client_save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Create new - set default password (override via CLIENT_DEFAULT_PASSWORD in .env)
             $defaultPassword = defined('CLIENT_DEFAULT_PASSWORD') ? CLIENT_DEFAULT_PASSWORD : 'Password#2026';
-            $newClientId = Client::create($name, $email, $phone, $cycleType, $defaultPassword, $processor0Id, $processor1Id);
+            $newClientId = Client::create($name, $email, $phone, $cycleType, $defaultPassword);
 
             // Send appropriate welcome email based on whether the email already exists
             if ($isExistingEmail) {
@@ -234,7 +232,5 @@ $onboardingStatuses = [];
 while ($row = $onbStmt->fetch()) {
     $onboardingStatuses[(int)$row['client_id']] = $row['status'];
 }
-
-$processorUsers = User::byRoles(['processor0', 'processor1']);
 
 include BASE_PATH . '/views/clients.php';

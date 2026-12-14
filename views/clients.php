@@ -19,8 +19,6 @@ ob_start();
             <th>Phone</th>
             <th>Cycle</th>
             <th>Onboarding</th>
-            <th>Processor 0</th>
-            <th>Processor 1</th>
             <th style="min-width: 220px;">Actions</th>
         </tr>
     </thead>
@@ -48,8 +46,6 @@ ob_start();
                     <span class="badge bg-warning text-dark">No</span>
                 <?php endif; ?>
             </td>
-            <td><?= $c['processor0_name'] ? e($c['processor0_name']) : '<span class="text-muted">—</span>' ?></td>
-            <td><?= $c['processor1_name'] ? e($c['processor1_name']) : '<span class="text-muted">—</span>' ?></td>
             <td class="text-nowrap">
                 <a href="<?= e(appUrl('?action=accounts&client_id=' . $c['id'])) ?>" class="btn btn-sm btn-info" title="Accounts">
                     <i class="bi bi-bank"></i>
@@ -93,8 +89,6 @@ ob_start();
                     data-email="<?= e($c['email']) ?>"
                     data-phone="<?= e($c['phone'] ?? '') ?>"
                     data-cycle_type="<?= e($c['cycle_type']) ?>"
-                    data-processor0_id="<?= (int)($c['processor0_id'] ?? 0) ?>"
-                    data-processor1_id="<?= (int)($c['processor1_id'] ?? 0) ?>"
                     data-has_password="<?= !empty($c['password_hash']) ? '1' : '0' ?>"
                     data-is_archived="<?= (int)($c['is_archived'] ?? 0) ?>">
                     <i class="bi bi-pencil"></i>
@@ -142,7 +136,7 @@ ob_start();
         </tr>
     <?php endforeach; ?>
     <?php if (empty($clients)): ?>
-        <tr><td colspan="9" class="text-muted text-center">No clients yet.</td></tr>
+        <tr><td colspan="7" class="text-muted text-center">No clients yet.</td></tr>
     <?php endif; ?>
     </tbody>
 </table>
@@ -177,28 +171,6 @@ ob_start();
                 <select name="cycle_type" id="clientFormCycleType" class="form-select">
                     <option value="monthly">Monthly</option>
                     <option value="yearly">Yearly</option>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Processor 0</label>
-                <select name="processor0_id" id="clientFormProcessor0" class="form-select">
-                    <option value="">— None —</option>
-                    <?php foreach ($processorUsers as $pu): ?>
-                        <?php if ($pu['role'] === 'processor0'): ?>
-                        <option value="<?= $pu['id'] ?>"><?= e($pu['name']) ?></option>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Processor 1</label>
-                <select name="processor1_id" id="clientFormProcessor1" class="form-select">
-                    <option value="">— None —</option>
-                    <?php foreach ($processorUsers as $pu): ?>
-                        <?php if ($pu['role'] === 'processor1'): ?>
-                        <option value="<?= $pu['id'] ?>"><?= e($pu['name']) ?></option>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
                 </select>
             </div>
         </div>
@@ -238,8 +210,6 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('clientFormEmail').value = btn.dataset.email;
             document.getElementById('clientFormPhone').value = btn.dataset.phone;
             document.getElementById('clientFormCycleType').value = btn.dataset.cycle_type;
-            document.getElementById('clientFormProcessor0').value = btn.dataset.processor0_id || '';
-            document.getElementById('clientFormProcessor1').value = btn.dataset.processor1_id || '';
             document.getElementById('clientModalLabel').innerHTML = '<i class="bi bi-pencil me-2"></i>Edit Client';
             document.getElementById('clientFormSubmitText').textContent = 'Update';
 

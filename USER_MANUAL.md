@@ -53,6 +53,7 @@ There are four types of users in the system:
 - Access the **Settings** page to delegate permissions and configure email reports
 - Export the dashboard to **Excel (.xlsx)** with colour-coded status cells
 - Add **stage notes** (chat-style comments) to any stage
+- Review and mark **client onboarding forms** as reviewed
 
 ### Cannot do
 - There are no restrictions — admin has full access
@@ -109,6 +110,8 @@ There are four types of users in the system:
 - **Download** files from **Stage 1** (their own), **Stage 2**, **Stage 3**, and **Stage 4** when they are ready
 - Add **stage notes** to any stage on their own periods
 - Reset their password via the "Forgot password?" link
+- **Upload documents** to the Documents area (date-organised storage)
+- Complete their **onboarding form** (multi-section wizard with file attachments)
 
 ### Cannot do
 - View other clients' data
@@ -120,7 +123,7 @@ There are four types of users in the system:
 
 ### Multi-client email linking
 
-If the same email address is used on multiple client records, all of those clients are linked to a single login. The client can see all their linked clients' periods on the dashboard.
+If the same email address is used on multiple client records, all of those clients are linked to a single login. The client can see all their linked clients' periods on the dashboard. On the Documents page, they can switch between linked entities using the selector buttons at the top.
 
 ---
 
@@ -135,9 +138,9 @@ If the same email address is used on multiple client records, all of those clien
    - **Phone** — optional
    - **Cycle Type** — `Monthly` or `Yearly`. This controls what period generation options are available later.
    - **Password** — optional. If set, the client can log in using this email and password.
-   - **Processor 0** — assign a Processor 0 user to this client (optional)
-   - **Processor 1** — assign a Processor 1 user to this client (optional)
 3. Click **Save**. After creation, you are redirected to the Accounts page to add accounts.
+
+> **Note:** The system no longer assigns processors directly to clients. All active clients are visible to all processors. The Processor 0/Processor 1 assignment fields were removed; processors now see all active clients.
 
 ### Editing a client
 
@@ -145,7 +148,25 @@ Click the **Edit** button next to any client. The form is pre-filled with existi
 
 ### Deleting a client
 
-Click the **Delete** button. This permanently removes the client and all associated data.
+Click the **Delete** button. This permanently removes the client and all associated data (accounts, periods, files, documents, onboarding data, and logs).
+
+### Archiving a client
+
+Click the **Archive** button to hide a client from the dashboard, pending list, and documents without deleting their data. The client's status badge will show "Archived". Click **Unarchive** to restore.
+
+### Onboarding status
+
+The Clients page shows an **Onboarding** column indicating whether each client has completed their onboarding form:
+- **Yes** (green badge) — status is "submitted" or "reviewed"
+- **No** (yellow badge) — status is "draft" or not started
+
+Click the onboarding button (clipboard icon) to view or review a client's onboarding form.
+
+### Welcome emails
+
+- When a new client is created, a welcome email is sent automatically with a link to set their password and complete onboarding.
+- If a client already exists with the same email (multi-entity), a "New Entity Added" email is sent instead.
+- Use the **Send Welcome Email** button (envelope icon) to resend the welcome email at any time.
 
 ---
 
@@ -173,7 +194,7 @@ Accounts have an **active** flag. Deactivating an account hides it from the dash
 
 ### Deleting an account
 
-Click **Delete** to permanently remove the account.
+Click **Delete** to permanently remove the account and all its Stage 1 files across all periods.
 
 ---
 
@@ -227,13 +248,14 @@ The dashboard is the main view for all users. It shows a table of periods groupe
 
 ### Filtering
 
-- **Clients:** Processors see only clients assigned to them. Clients see only their own data. Admins see all.
+- **Clients:** Processors see all active clients. Clients see only their own data. Admins see all.
 - **Periods:** Only periods up to the current month/year are shown. Periods in the future are hidden.
 - **Inactive accounts** are hidden from the dashboard.
+- **Client filter dropdown** (non-client roles): Select a specific client to show all their periods without pagination.
 
 ### Pagination
 
-The dashboard paginates by client (10 clients per page). Use the page controls at the bottom to navigate.
+The dashboard paginates by client (10 clients per page). Use the page controls at the bottom to navigate. When a specific client is selected via the dropdown, all their periods are shown without pagination.
 
 ### Status LED behaviour
 
@@ -270,6 +292,7 @@ Click any **green** or **orange** stage LED to open a popup showing all files up
 - Upload date
 - Who uploaded it
 - A **View** button (eye icon) — if the file type supports in-browser preview
+- A **Delete** button (trash icon) — remove individual files
 
 ### File preview
 
@@ -284,12 +307,14 @@ Clicking the **View** button opens a **fullscreen preview** of the file without 
 | Text | `.txt`, `.csv`, `.log` |
 | Markup / Data | `.xml`, `.json`, `.htm`, `.html` |
 | Excel | `.xlsx`, `.xls` |
+| Word | `.docx`, `.doc`, `.rtf` |
 
 - **PDF files** are displayed inline in the browser.
 - **Images** are displayed centred and scaled to fit the screen.
 - **Text files** are shown in a scrollable text area.
 - **Excel files** are rendered as HTML tables. If the file has multiple sheets, tabs appear at the top to switch between them.
-- **All other file types** (e.g. `.doc`, `.docx`, `.ppt`, `.zip`) do not show a View button and can only be downloaded.
+- **Word documents** (`.docx`) are converted to HTML using Mammoth.js.
+- **All other file types** (e.g. `.ppt`, `.zip`) do not show a View button and can only be downloaded.
 - Preview is available to **all logged-in users**. Clients can only preview files on their own periods.
 
 ### Re-upload behaviour
@@ -304,6 +329,10 @@ Re-uploading to a stage clears all downstream stages:
 | Stage 4 | Nothing |
 
 Cleared stages have their files deleted and LEDs reset to grey.
+
+### Appending a single file
+
+From the stage files popup, you can upload an additional file without replacing existing files. Click the **Upload File** button at the bottom of the modal, select a file, and it will be appended to the stage. The LED remains green.
 
 ### Export to Excel (.xlsx)
 
@@ -327,7 +356,7 @@ Click **Documents** in the sidebar.
 | Role | Visible clients | Can upload |
 |---|---|---|
 | Admin | All clients | No |
-| Processor 0 / Processor 1 | Only clients assigned to them | No |
+| Processor 0 / Processor 1 | All active clients | No |
 | Client | Only their own client(s) | Yes |
 
 ### Multi-entity clients (client view)
@@ -354,10 +383,13 @@ If today's row already exists, an **upload icon** appears on that row. Click it 
 - If a file with the same name already exists, the new file is automatically renamed (e.g. `report_1.pdf`).
 
 **Viewing files for a date:**
-Click the **folder icon** on any date row to open a popup listing all files uploaded on that date. Each file shows its filename, upload time, and who uploaded it. A **View** button (eye icon) opens a fullscreen preview for supported file types.
+Click the **folder icon** on any date row to open a popup listing all files uploaded on that date. Each file shows its filename, upload time, and who uploaded it. A **View** button (eye icon) opens a fullscreen preview for supported file types. A **Download** button downloads the file. A **Delete** button (trash icon) removes the file (only the uploader can delete).
 
 **Downloading files:**
 In the date files popup, click **Download All** to download all files for that date. A single file downloads directly; multiple files download as a ZIP archive. Once downloaded, each file is marked with a green ✓ badge in the file list.
+
+**Direct single-file download:**
+Click the **Download** button next to any file in the file list to download just that file. It will be marked as downloaded immediately.
 
 ### Admin / Processor view — document overview
 
@@ -379,6 +411,57 @@ Click the **folder icon** in the Actions column. A modal opens showing a list of
 In the file drill-down panel, click **Download Date Files** to download all files for that date. Single file downloads directly; multiple files download as a ZIP. Downloaded files are marked and removed from the "Not Downloaded" count.
 
 **Note:** Admin and processor users cannot upload to the Documents area. Only clients can upload their own documents.
+
+### File preview in Documents
+
+The same preview capabilities apply as for stage files: PDF, images, text, Excel, and Word documents can be previewed in-browser. Unsupported types show only a Download button.
+
+### Document deletion
+
+Only the **original uploader** (matching user ID and type) can delete a document. The Delete button (trash icon) appears only for files you uploaded. Deleting removes the file from disk and the database record.
+
+---
+
+## Client Onboarding
+
+The Onboarding form is a structured questionnaire that clients complete before work begins. It captures business details, banking information, income/property data, employee/contractor info, and tax compliance details.
+
+### Accessing onboarding
+
+- **Clients:** Click **Onboarding** in the sidebar. If linked to multiple entities, entity selector buttons appear at the top.
+- **Admins:** Click the onboarding button (clipboard icon) on the Clients page, or navigate directly to `?action=onboarding&client_id=X`.
+
+### Form sections
+
+The onboarding wizard has these tabbed sections:
+
+1. **Business Info** — Legal name, EIN, entity type, start date
+2. **Banking** — Bank accounts, credit cards, loans, merchant accounts, automatic payments
+3. **Income & Property** — Rental income properties, fixed expenses, income sources
+4. **Employees** — Employee status, payroll provider, pay frequency, relatives paid, contractors, W-9 collection
+5. **Tax Compliance** — Sales tax, jurisdictions, reinstatement, annual report, additional notes
+
+Each section has a **Save** button. Saved sections show a green checkmark on the tab. Repeatable rows (bank accounts, credit cards, etc.) can be added/removed with +/− buttons.
+
+### File attachments
+
+Within each section, clients can attach supporting documents (PDFs, images, etc.). Files are staged locally in the browser and uploaded when the section is saved. Staged files appear in a table at the bottom of the page with delete options.
+
+### Submitting the form
+
+When all required sections are complete:
+1. Click **Submit Onboarding** at the bottom of the page.
+2. Confirm the submission (this action cannot be undone).
+3. All staged files are moved to the client's **Documents** area under today's date.
+4. The form status changes to "submitted" and becomes read-only for the client.
+
+### Admin review
+
+Admins can view submitted onboarding forms and mark them as **Reviewed**. This changes the status to "reviewed" and records the reviewer and timestamp. Reviewed forms show a green badge on the Clients page.
+
+### Onboarding completion requirement
+
+Clients **must complete onboarding** before accessing other pages (Dashboard, Documents, etc.). The system redirects incomplete onboarding users back to the onboarding page. This applies per entity for multi-entity clients.
 
 ---
 
@@ -515,12 +598,17 @@ Use the **Action** dropdown filter to show only specific event types.
 | `reminder_sent` | Reminder email sent to a client |
 | `period_locked` | Period was locked |
 | `period_unlocked` | Period was unlocked |
+| `file_delete` | Individual file deleted from a stage |
 
 Each log entry records: timestamp, user, action, period, stage, account, IP address, and metadata (file count, filenames, etc.).
 
 ### Clearing logs
 
 Click the **Clear All Logs** button to permanently delete all log entries.
+
+### Email failure logs
+
+Email delivery failures (password resets, reminders, stage upload notifications) are logged to `logs/email_failures.log` as JSON lines. Check this file if emails are not being delivered.
 
 ---
 
@@ -631,6 +719,12 @@ All forms in the system use CSRF tokens. If a token is invalid or expired, the a
 
 **Note:** Password reset is available for system users only (Admin, Processor 0, Processor 1). Client passwords must be reset by an admin through the Client edit form.
 
+### Session security
+
+- Sessions use HttpOnly, Secure (when on HTTPS), and SameSite=Strict cookies.
+- Session IDs are regenerated on login.
+- CSRF tokens are unique per session.
+
 ---
 
 ## General Rules (All Users)
@@ -645,6 +739,9 @@ All forms in the system use CSRF tokens. If a token is invalid or expired, the a
 - **Automatic bank feed accounts** skip manual Stage 1 upload — their Stage 1 starts as orange.
 - **Period visibility** — future months/years are hidden from the dashboard automatically.
 - **Reminders only for past periods** — only periods before the current month are included in reminder emails.
+- **File deletion** — individual files can be deleted from the stage files popup. Deleting the last file in a stage resets that stage's LED to grey.
+- **Document download tracking** — files are marked as downloaded only on first download. Subsequent downloads do not change the status.
+- **Onboarding requirement** — clients must complete onboarding before accessing other areas.
 
 ---
 
@@ -666,4 +763,111 @@ Processors can check the **Pending Work** page at any time to see which items ar
 
 If clients have not uploaded their bank statements for past periods, the admin (or a delegated processor) can send individual or bulk reminder emails from the dashboard.
 
+### Using Documents
 
+Clients upload supporting documents (engagement letters, tax returns, etc.) to the Documents area. These are date-organised and tracked separately from stage workflow files.
+
+### Using Onboarding
+
+Clients complete the onboarding form when first created. All sections must be saved and the form submitted before they can use the dashboard. Attached files are automatically moved to Documents upon submission.
+
+---
+
+## Troubleshooting
+
+### "Invalid CSRF token"
+- Ensure forms include the CSRF token (automatic for all forms).
+- Ensure session is active and cookies are enabled.
+- Reload the page to refresh the token.
+
+### Login always fails
+- Verify user email exists in `users` or `clients` table.
+- Confirm password hash is valid.
+- Check `login_attempts` table for lockout state (3 failures = 1 hour lockout).
+
+### Forgot password says success but no email arrives
+- Check SMTP settings in `.env` (MAIL_FROM, SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_PORT, SMTP_SECURE).
+- Verify firewall/port for SMTP (typically 587 for TLS).
+- Confirm PHPMailer files exist in `vendor/PHPMailer/src`.
+- Check `logs/email_failures.log` for detailed error messages.
+
+### Password reset link fails
+- Ensure `password_resets` table exists (re-run latest `schema.sql`).
+- Ensure token is unused and not expired (1 hour validity).
+- Check `APP_FULL_URL` in `.env` if deployed behind a proxy.
+
+### ZIP download error
+- Enable PHP `zip` extension in `php.ini`.
+
+### Upload works but files missing
+- Check filesystem permissions for `uploads/` directory.
+- Verify Apache/PHP user can create directories and files.
+
+### Redirects or assets break
+- Confirm `.env` `APP_BASE_URL` matches the deployed subpath (e.g. `/dash`).
+- Ensure `.htaccess` `RewriteBase` matches the same subpath.
+
+### File preview not working
+- For Excel: Ensure `xlsx` library is loaded (CDN in layout).
+- For Word: Ensure `mammoth.js` is loaded (CDN in layout).
+- Check browser console for JavaScript errors.
+
+---
+
+## File Storage Layout
+
+Uploads are stored under:
+
+`uploads/clients/{client_id}/{period_id}/...`
+
+Structure:
+- Stage 1: `stage1/{account_id}/`
+- Stage 2: `stage2/`
+- Stage 3: `stage3/`
+- Stage 4: `stage4/`
+- Client documents: `documents/{YYYY-MM-DD}/`
+- Onboarding staging: `onboarding_staging/` (temporary, cleaned on submit)
+
+Database file records are stored in `files` table (stage files) and `client_documents` table (documents) with original filename + relative path.
+
+---
+
+## System Requirements
+
+- **PHP** 8.x with extensions: `pdo_mysql`, `openssl`, `mbstring`, `zip`
+- **MariaDB/MySQL** 10.4+
+- **Apache** with `mod_rewrite` enabled
+- **XAMPP** on Windows (tested) or equivalent LAMP/MAMP stack
+- Write permissions for `uploads/` and `logs/` directories
+- SMTP server for email (Brevo, SendGrid, Gmail, etc.)
+
+---
+
+## Configuration Reference (`.env`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `APP_BASE_URL` | Application subpath (e.g. `/dash`) | `/dash` |
+| `APP_FULL_URL` | Full URL for email links (optional, hardens reset links) | (auto-detected) |
+| `DB_HOST` | Database host | `127.0.0.1` |
+| `DB_PORT` | Database port | `3306` |
+| `DB_NAME` | Database name | `dash_system` |
+| `DB_USER` | Database user | `root` |
+| `DB_PASS` | Database password | (empty) |
+| `DB_CHARSET` | Database charset | `utf8mb4` |
+| `MAIL_FROM` | From email address | `no-reply@example.com` |
+| `MAIL_FROM_NAME` | From display name | `Client Work Progress Dashboard` |
+| `SMTP_HOST` | SMTP server hostname | `smtp.example.com` |
+| `SMTP_USER` | SMTP username | (empty) |
+| `SMTP_PASS` | SMTP password | (empty) |
+| `SMTP_PORT` | SMTP port | `587` |
+| `SMTP_SECURE` | `tls`, `ssl`, or empty | `tls` |
+| `CLIENT_DEFAULT_PASSWORD` | Default password for new clients | `Password#2026` |
+
+Copy `.env.example` to `.env` and update values.
+
+---
+
+## Support
+
+For issues or questions, contact the system administrator or check the application logs in `logs/email_failures.log` for email-related problems.

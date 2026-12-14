@@ -19,37 +19,58 @@ ob_start();
 <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
     <h4 class="mb-0"><i class="bi bi-grid-3x3"></i> Work Progress Dashboard - <?= date('m/d/Y') ?></h4>
     <div class="d-flex gap-2 flex-wrap">
-    <?php if ($role === 'client' && !empty($dashboardClients)): ?>
-      <?php foreach ($dashboardClients as $dashboardClient): ?>
-      <form method="POST"
-          action="<?= e(appUrl('?action=doc_upload')) ?>"
-          enctype="multipart/form-data"
-          class="d-inline-flex flex-column align-items-start doc-upload-form"
-          data-client-name="<?= e($dashboardClient['name']) ?>">
-        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-        <input type="hidden" name="client_id" value="<?= (int) $dashboardClient['id'] ?>">
-        <input type="file" name="files[]" class="d-none doc-file-input" multiple>
-        <button type="button" class="btn btn-sm btn-outline-primary doc-upload-btn" title="Upload documents">
-          <i class="bi bi-cloud-arrow-up"></i>
-          <?= count($dashboardClients) === 1 ? 'Upload Documents' : 'Upload ' . e($dashboardClient['name']) ?>
-        </button>
-        <div class="upload-progress mt-1" hidden>
-          <div class="upload-progress-label">Uploading... <span class="upload-progress-percent">0%</span></div>
-          <div class="progress upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress-bar upload-progress-bar" style="width: 0%"></div>
-          </div>
-        </div>
-      </form>
-      <?php endforeach; ?>
-    <?php endif; ?>
-        <?php if ((hasRole(['admin']) || hasReminderPermission()) && !empty($reminderTargets)): ?>
-        <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#reminderModal">
-            <i class="bi bi-bell"></i> Send Reminder
-        </button>
+        <?php if ($role !== 'client'): ?>
+        <form method="GET" action="<?= e(appUrl('?action=dashboard')) ?>" class="d-flex align-items-center gap-2" style="min-width: 280px;">
+            <input type="hidden" name="action" value="dashboard">
+            <label for="clientSearch" class="visually-hidden">Search Client</label>
+            <div class="input-group input-group-sm" style="width: 300px;">
+                <select name="client_id" id="clientSearch" class="form-select" onchange="this.form.submit()">
+                    <option value="">— All Clients —</option>
+                    <?php foreach ($allActiveClients as $c): ?>
+                        <option value="<?= (int)$c['id'] ?>" <?= $selectedClientId === (int)$c['id'] ? 'selected' : '' ?>>
+                            <?= e($c['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if ($selectedClientId > 0): ?>
+                    <a href="<?= e(appUrl('?action=dashboard')) ?>" class="btn btn-outline-secondary" title="Clear filter">
+                        <i class="bi bi-x"></i>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </form>
         <?php endif; ?>
-        <a href="<?= e(appUrl('?action=dashboard_export')) ?>" class="btn btn-sm btn-outline-success">
-            <i class="bi bi-file-earmark-excel"></i> Export .xlsx
-        </a>
+        <?php if ($role === 'client' && !empty($dashboardClients)): ?>
+          <?php foreach ($dashboardClients as $dashboardClient): ?>
+          <form method="POST"
+              action="<?= e(appUrl('?action=doc_upload')) ?>"
+              enctype="multipart/form-data"
+              class="d-inline-flex flex-column align-items-start doc-upload-form"
+              data-client-name="<?= e($dashboardClient['name']) ?>">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+            <input type="hidden" name="client_id" value="<?= (int) $dashboardClient['id'] ?>">
+            <input type="file" name="files[]" class="d-none doc-file-input" multiple>
+            <button type="button" class="btn btn-sm btn-outline-primary doc-upload-btn" title="Upload documents">
+              <i class="bi bi-cloud-arrow-up"></i>
+              <?= count($dashboardClients) === 1 ? 'Upload Documents' : 'Upload ' . e($dashboardClient['name']) ?>
+            </button>
+            <div class="upload-progress mt-1" hidden>
+              <div class="upload-progress-label">Uploading... <span class="upload-progress-percent">0%</span></div>
+              <div class="progress upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-bar upload-progress-bar" style="width: 0%"></div>
+              </div>
+            </div>
+          </form>
+          <?php endforeach; ?>
+        <?php endif; ?>
+            <?php if ((hasRole(['admin']) || hasReminderPermission()) && !empty($reminderTargets)): ?>
+            <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#reminderModal">
+                <i class="bi bi-bell"></i> Send Reminder
+            </button>
+            <?php endif; ?>
+            <a href="<?= e(appUrl('?action=dashboard_export' . ($selectedClientId ? '&client_id=' . $selectedClientId : ''))) ?>" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Export .xlsx
+            </a>
     </div>
 </div>
 
@@ -331,13 +352,17 @@ ob_start();
 <nav aria-label="Dashboard pagination" class="mt-3">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <small class="text-muted">
-            Showing clients
-            <?= (($page - 1) * $perPage + 1) ?>–<?= min($page * $perPage, $totalClients) ?>
-            of <?= $totalClients ?>
+            <?php if ($selectedClientId > 0): ?>
+                Showing all periods for selected client
+            <?php else: ?>
+                Showing clients
+                <?= (($page - 1) * $perPage + 1) ?>–<?= min($page * $perPage, $totalClients) ?>
+                of <?= $totalClients ?>
+            <?php endif; ?>
         </small>
         <ul class="pagination pagination-sm mb-0">
             <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                <a class="page-link" href="<?= e(appUrl('?action=dashboard&page=' . ($page - 1))) ?>" aria-label="Previous">
+                <a class="page-link" href="<?= e(appUrl('?action=dashboard' . ($selectedClientId ? '&client_id=' . $selectedClientId : '') . '&page=' . ($page - 1))) ?>" aria-label="Previous">
                     <span aria-hidden="true">&laquo;</span>
                 </a>
             </li>
@@ -347,23 +372,23 @@ ob_start();
             $end    = min($totalPages, $page + $window);
             if ($start > 1): ?>
                 <li class="page-item">
-                    <a class="page-link" href="<?= e(appUrl('?action=dashboard&page=1')) ?>">1</a>
+                    <a class="page-link" href="<?= e(appUrl('?action=dashboard' . ($selectedClientId ? '&client_id=' . $selectedClientId : '') . '&page=1')) ?>">1</a>
                 </li>
                 <?php if ($start > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
             <?php endif; ?>
             <?php for ($p = $start; $p <= $end; $p++): ?>
                 <li class="page-item <?= $p === $page ? 'active' : '' ?>">
-                    <a class="page-link" href="<?= e(appUrl('?action=dashboard&page=' . $p)) ?>"><?= $p ?></a>
+                    <a class="page-link" href="<?= e(appUrl('?action=dashboard' . ($selectedClientId ? '&client_id=' . $selectedClientId : '') . '&page=' . $p)) ?>"><?= $p ?></a>
                 </li>
             <?php endfor; ?>
             <?php if ($end < $totalPages): ?>
                 <?php if ($end < $totalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
                 <li class="page-item">
-                    <a class="page-link" href="<?= e(appUrl('?action=dashboard&page=' . $totalPages)) ?>"><?= $totalPages ?></a>
+                    <a class="page-link" href="<?= e(appUrl('?action=dashboard' . ($selectedClientId ? '&client_id=' . $selectedClientId : '') . '&page=' . $totalPages)) ?>"><?= $totalPages ?></a>
                 </li>
             <?php endif; ?>
             <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>">
-                <a class="page-link" href="<?= e(appUrl('?action=dashboard&page=' . ($page + 1))) ?>" aria-label="Next">
+                <a class="page-link" href="<?= e(appUrl('?action=dashboard' . ($selectedClientId ? '&client_id=' . $selectedClientId : '') . '&page=' . ($page + 1))) ?>" aria-label="Next">
                     <span aria-hidden="true">&raquo;</span>
                 </a>
             </li>
